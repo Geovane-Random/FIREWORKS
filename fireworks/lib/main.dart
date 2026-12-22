@@ -2,8 +2,13 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'windows_fullscreen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await WindowsFullscreen.ensureInitialized();
+  } catch (_) {}
   runApp(const FireworksApp());
 }
 
@@ -115,15 +120,34 @@ class _SorteioPageState extends State<SorteioPage>
       vsync: this,
       duration: const Duration(seconds: 1),
     )..addListener(_onFrame);
+    HardwareKeyboard.instance.addHandler(_handleGlobalKey);
+  }
+
+  bool _handleGlobalKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (event.logicalKey == LogicalKeyboardKey.f11) {
+      _alternarFullscreen();
+      return true;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape && _fullscreenAtivo) {
+      _alternarFullscreen();
+      return true;
+    }
+    return false;
   }
 
   Future<void> _alternarFullscreen() async {
     final next = !_fullscreenAtivo;
     try {
-      await SystemChrome.setEnabledSystemUIMode(
-        next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
-      );
+      if (WindowsFullscreen.isSupported) {
+        await WindowsFullscreen.setFullscreen(next);
+      } else {
+        await SystemChrome.setEnabledSystemUIMode(
+          next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+        );
+      }
     } catch (_) {}
+
     if (!mounted) return;
     setState(() {
       _fullscreenAtivo = next;
@@ -300,6 +324,7 @@ class _SorteioPageState extends State<SorteioPage>
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleGlobalKey);
     _burstTimer?.cancel();
     _animCtrl.dispose();
     _nomesCtrl.dispose();
@@ -378,38 +403,16 @@ class _SorteioPageState extends State<SorteioPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            const Row(
               children: [
-                const Row(
-                  children: [
-                    Icon(Icons.emoji_events, color: _kYellow, size: 19),
-                    SizedBox(width: 6),
-                    Text(
-                      'Premiados',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: _kYellow,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: _kRed.withAlpha(52),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _kRed.withAlpha(154)),
-                  ),
-                  child: Text(
-                    'Restantes: ${_pool.length}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: _kWhite,
-                      fontWeight: FontWeight.w700,
-                    ),
+                Icon(Icons.emoji_events, color: _kYellow, size: 19),
+                SizedBox(width: 6),
+                Text(
+                  'Premiados',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: _kYellow,
+                    fontSize: 15,
                   ),
                 ),
               ],
@@ -437,361 +440,315 @@ class _SorteioPageState extends State<SorteioPage>
 
   @override
   Widget build(BuildContext context) {
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.f11): _alternarFullscreen,
-        const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (_fullscreenAtivo) _alternarFullscreen();
-        },
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          backgroundColor: Colors.black,
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              _canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
-              return Stack(
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          _canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
+          return Stack(
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      if (_mostrarConfig)
-                        Material(
-                          color: _kPanelBg,
-                          child: Container(
-                            width: 380,
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                right: BorderSide(
-                                  color: _kYellow.withAlpha(64),
-                                ),
-                              ),
+                  if (_mostrarConfig)
+                    Material(
+                      color: _kPanelBg,
+                      child: Container(
+                        width: 380,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            right: BorderSide(
+                              color: _kYellow.withAlpha(64),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Row(
                               children: [
-                                const Row(
-                                  children: [
-                                    Icon(Icons.group, color: _kYellow, size: 20),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Participantes (1 por linha)',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: _kWhite,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                Expanded(
-                                  flex: 2,
-                                  child: TextField(
-                                    controller: _nomesCtrl,
-                                    maxLines: null,
-                                    expands: true,
-                                    textAlignVertical: TextAlignVertical.top,
-                                    style: const TextStyle(
-                                      color: _kWhite,
-                                      fontSize: 16,
-                                    ),
-                                    decoration: InputDecoration(
-                                      filled: true,
-                                      fillColor: Colors.black,
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(
-                                          color: Colors.white24,
-                                        ),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(
-                                          color: Colors.white24,
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: const BorderSide(
-                                          color: _kYellow,
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      hintText:
-                                          'Participante 1\nParticipante 2\nParticipante 3',
-                                      hintStyle: const TextStyle(
-                                        color: Colors.white38,
-                                      ),
-                                    ),
+                                Icon(Icons.group, color: _kYellow, size: 20),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Participantes (1 por linha)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: _kWhite,
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                FilledButton(
-                                  onPressed: _carregarLista,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: _kRed,
-                                    foregroundColor: _kWhite,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Carregar / Resetar lista',
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                SwitchListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: const Text(
-                                    'Remover após sortear',
-                                    style: TextStyle(color: _kWhite),
-                                  ),
-                                  value: _removerSorteado,
-                                  onChanged: (v) =>
-                                      setState(() => _removerSorteado = v),
-                                ),
-                                const Divider(color: Colors.white24),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    const Row(
-                                      children: [
-                                        Icon(
-                                          Icons.emoji_events,
-                                          color: _kYellow,
-                                          size: 20,
-                                        ),
-                                        SizedBox(width: 6),
-                                        Text(
-                                          'Premiados',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: _kYellow,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: _kRed.withAlpha(52),
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(
-                                          color: _kRed.withAlpha(154),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        '${_historico.length} • Restantes: ${_pool.length}',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: _kWhite,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Expanded(
-                                  flex: 3,
-                                  child: _historico.isEmpty
-                                      ? const Center(
-                                          child: Text(
-                                            'Nenhum premiado ainda',
-                                            style: TextStyle(
-                                              color: Colors.white38,
-                                              fontSize: 14,
-                                            ),
-                                          ),
-                                        )
-                                      : ListView.builder(
-                                          itemCount: _historico.length,
-                                          itemBuilder: (context, i) =>
-                                              _buildPremiadosCard(i),
-                                        ),
                                 ),
                               ],
                             ),
-                          ),
-                        )
-                      else
-                        _buildPainelCompactoPremiados(),
-                      Expanded(
-                        child: Container(
-                          color: Colors.black,
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
+                            const SizedBox(height: 10),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: _nomesCtrl,
+                                maxLines: null,
+                                expands: true,
+                                textAlignVertical: TextAlignVertical.top,
+                                style: const TextStyle(
+                                  color: _kWhite,
+                                  fontSize: 16,
+                                ),
+                                decoration: InputDecoration(
+                                  filled: true,
+                                  fillColor: Colors.black,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Colors.white24,
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Colors.white24,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: _kYellow,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  hintText:
+                                      'Participante 1\nParticipante 2\nParticipante 3',
+                                  hintStyle: const TextStyle(
+                                    color: Colors.white38,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            FilledButton(
+                              onPressed: _carregarLista,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _kRed,
+                                foregroundColor: _kWhite,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              child: const Text(
+                                'Carregar / Resetar lista',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text(
+                                'Remover após sortear',
+                                style: TextStyle(color: _kWhite),
+                              ),
+                              value: _removerSorteado,
+                              onChanged: (v) =>
+                                  setState(() => _removerSorteado = v),
+                            ),
+                            const Divider(color: Colors.white24),
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.emoji_events,
+                                  color: _kYellow,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Premiados',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: _kYellow,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Expanded(
+                              flex: 3,
+                              child: _historico.isEmpty
+                                  ? const Center(
+                                      child: Text(
+                                        'Nenhum premiado ainda',
+                                        style: TextStyle(
+                                          color: Colors.white38,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    )
+                                  : ListView.builder(
+                                      itemCount: _historico.length,
+                                      itemBuilder: (context, i) =>
+                                          _buildPremiadosCard(i),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    _buildPainelCompactoPremiados(),
+                  Expanded(
+                    child: Container(
+                      color: Colors.black,
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Row(
-                                    children: [
-                                      IconButton.filled(
-                                        tooltip:
-                                            'Ocultar/mostrar painel do operador',
-                                        style: IconButton.styleFrom(
-                                          backgroundColor:
-                                              Colors.white.withAlpha(26),
-                                          foregroundColor: _kYellow,
-                                        ),
-                                        onPressed: () => setState(
-                                          () => _mostrarConfig = !_mostrarConfig,
-                                        ),
-                                        icon: Icon(
-                                          _mostrarConfig
-                                              ? Icons.view_sidebar_outlined
-                                              : Icons.settings,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      IconButton.filled(
-                                        tooltip:
-                                            'Modo apresentação / tela cheia (F11 / Esc)',
-                                        style: IconButton.styleFrom(
-                                          backgroundColor:
-                                              Colors.white.withAlpha(26),
-                                          foregroundColor: _kYellow,
-                                        ),
-                                        onPressed: _alternarFullscreen,
-                                        icon: Icon(
-                                          _fullscreenAtivo
-                                              ? Icons.fullscreen_exit
-                                              : Icons.fullscreen,
-                                        ),
-                                      ),
-                                    ],
+                                  IconButton.filled(
+                                    tooltip:
+                                        'Ocultar/mostrar painel do operador',
+                                    style: IconButton.styleFrom(
+                                      backgroundColor:
+                                          Colors.white.withAlpha(26),
+                                      foregroundColor: _kYellow,
+                                    ),
+                                    onPressed: () => setState(
+                                      () => _mostrarConfig = !_mostrarConfig,
+                                    ),
+                                    icon: Icon(
+                                      _mostrarConfig
+                                          ? Icons.view_sidebar_outlined
+                                          : Icons.settings,
+                                    ),
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 6,
+                                  const SizedBox(width: 8),
+                                  IconButton.filled(
+                                    tooltip:
+                                        'Modo apresentação / tela cheia (F11 / Esc)',
+                                    style: IconButton.styleFrom(
+                                      backgroundColor:
+                                          Colors.white.withAlpha(26),
+                                      foregroundColor: _kYellow,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withAlpha(20),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: _kYellow.withAlpha(102),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'Restantes: ${_pool.length}',
-                                      style: const TextStyle(
-                                        color: _kYellow,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                    onPressed: _alternarFullscreen,
+                                    icon: Icon(
+                                      _fullscreenAtivo
+                                          ? Icons.fullscreen_exit
+                                          : Icons.fullscreen,
                                     ),
                                   ),
                                 ],
                               ),
-                              Expanded(
-                                child: Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                    ),
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: AnimatedSwitcher(
-                                        duration:
-                                            const Duration(milliseconds: 180),
-                                        child: Text(
-                                          _destaque,
-                                          key: ValueKey(_destaque),
-                                          maxLines: 2,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 72,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: 1.4,
-                                            color: _sorteando
-                                                ? _kYellow
-                                                : _kWhite,
-                                          ),
-                                        ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withAlpha(20),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: _kYellow.withAlpha(102),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Restantes: ${_pool.length}',
+                                  style: const TextStyle(
+                                    color: _kYellow,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 180),
+                                    child: Text(
+                                      _destaque,
+                                      key: ValueKey(_destaque),
+                                      maxLines: 2,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 72,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 1.4,
+                                        color: _sorteando ? _kYellow : _kWhite,
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 16),
-                              SizedBox(
-                                height: 66,
-                                width: _sorteioConcluido ? 350 : 290,
-                                child: _sorteioConcluido
-                                    ? FilledButton(
-                                        onPressed: _criarNovoSorteio,
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: _kRed,
-                                          foregroundColor: _kWhite,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(14),
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'CRIAR NOVO SORTEIO',
-                                          style: TextStyle(
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: 0.8,
-                                          ),
-                                        ),
-                                      )
-                                    : FilledButton(
-                                        onPressed: _sorteando ? null : _sortear,
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: _kYellow,
-                                          foregroundColor: Colors.black,
-                                          disabledBackgroundColor: _kRed,
-                                          disabledForegroundColor: _kWhite,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(14),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          _sorteando
-                                              ? 'SORTEANDO...'
-                                              : 'SORTEAR',
-                                          style: const TextStyle(
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: 1.2,
-                                          ),
-                                        ),
-                                      ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_particles.isNotEmpty)
-                    IgnorePointer(
-                      child: CustomPaint(
-                        size: _canvasSize,
-                        painter: _FireworksPainter(_particles),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            height: 66,
+                            width: _sorteioConcluido ? 350 : 290,
+                            child: _sorteioConcluido
+                                ? FilledButton(
+                                    onPressed: _criarNovoSorteio,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _kRed,
+                                      foregroundColor: _kWhite,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'CRIAR NOVO SORTEIO',
+                                      style: TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.8,
+                                      ),
+                                    ),
+                                  )
+                                : FilledButton(
+                                    onPressed: _sorteando ? null : _sortear,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _kYellow,
+                                      foregroundColor: Colors.black,
+                                      disabledBackgroundColor: _kRed,
+                                      disabledForegroundColor: _kWhite,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _sorteando ? 'SORTEANDO...' : 'SORTEAR',
+                                      style: const TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                       ),
                     ),
+                  ),
                 ],
-              );
-            },
-          ),
-        ),
+              ),
+              if (_particles.isNotEmpty)
+                IgnorePointer(
+                  child: CustomPaint(
+                    size: _canvasSize,
+                    painter: _FireworksPainter(_particles),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
