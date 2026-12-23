@@ -1,48 +1,63 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
+# Arquivos e pastas gerados pelo Dart / Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+pubspec.lock
 
-# IntelliJ related
+# Saída de instaladores e releases locais
+dist/
+artifacts/
+fireworks.iss
+*.exe
+*.msi
+*.deb
+*.dmg
+*.AppImage
+
+# IDEs e editores
+.vscode/
+.idea/
 *.iml
 *.ipr
 *.iws
-.idea/
+*.swp
+*.swo
+*~
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Sistema operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
+# Logs e temporários
+*.log
+*.tmp
 
-# Symbolication related
-app.*.symbols
+# Flutter / Android / iOS (caso existam no repositório)
+**/android/**/gradle-wrapper.jar
+**/android/.gradle/
+**/android/captures/
+**/android/gradlew
+**/android/gradlew.bat
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+**/ios/Flutter/.last_build_changed
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/FlutterPluginRegistrant
+**/ios/Flutter/CMakeLists.txt
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/**/DerivedData/
 
-# Obfuscation related
-app.*.map.json
+# Flutter / macOS
+**/macos/Flutter/ephemeral/
+**/macos/Pods/
+**/macos/**/DerivedData/
 
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-# Widget Preview related
-.widget_preview/
+# Flutter / Linux / Windows
+**/linux/flutter/ephemeral/
+**/windows/flutter/ephemeral/
