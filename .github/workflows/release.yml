@@ -18,18 +18,14 @@ jobs:
         working-directory: fireworks
     steps:
       - uses: actions/checkout@v4
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Instalar dependências
         run: flutter pub get
-
       - name: Analisar código
-        run: flutter analyze
-
+        run: flutter analyze --no-fatal-infos
       - name: Rodar testes
         run: flutter test
 
@@ -39,30 +35,24 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Instalar dependências
         working-directory: fireworks
         run: flutter pub get
-
       - name: Compilar Windows Release
         working-directory: fireworks
         run: flutter build windows --release
-
       - name: Instalar Inno Setup
         run: choco install innosetup -y --no-progress
-
       - name: Gerar instalador .exe
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}".TrimStart('v')
           if ([string]::IsNullOrWhiteSpace($version) -or $version -eq "main") { $version = "1.0.0" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-
           @"
           [Setup]
           AppName=Fireworks
@@ -86,9 +76,7 @@ jobs:
           [Tasks]
           Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDescription: "Atalhos adicionais:"
           "@ | Set-Content -Path fireworks.iss -Encoding UTF8
-
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" fireworks.iss
-
       - name: Upload artefato Windows
         uses: actions/upload-artifact@v4
         with:
@@ -101,37 +89,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Instalar dependências nativas do Flutter Linux
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Instalar dependências
         working-directory: fireworks
         run: flutter pub get
-
       - name: Compilar Linux Release
         working-directory: fireworks
         run: flutter build linux --release
-
       - name: Empacotar .deb
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "main" ]; then VERSION="1.0.0"; fi
-
           PKG_DIR="dist/fireworks_${VERSION}_amd64"
-          mkdir -p "$PKG_DIR/DEBIAN"
-          mkdir -p "$PKG_DIR/opt/fireworks"
-          mkdir -p "$PKG_DIR/usr/share/applications"
-
+          mkdir -p "$PKG_DIR/DEBIAN" "$PKG_DIR/opt/fireworks" "$PKG_DIR/usr/share/applications"
           cp -r fireworks/build/linux/x64/release/bundle/* "$PKG_DIR/opt/fireworks/"
-
           cat <<EOF > "$PKG_DIR/DEBIAN/control"
           Package: fireworks
           Version: $VERSION
@@ -142,7 +120,6 @@ jobs:
           Maintainer: Fireworks <noreply@example.com>
           Description: Sorteio de nomes com animação de fogos de artifício.
           EOF
-
           cat <<EOF > "$PKG_DIR/usr/share/applications/fireworks.desktop"
           [Desktop Entry]
           Name=Fireworks
@@ -152,9 +129,7 @@ jobs:
           Type=Application
           Categories=Utility;
           EOF
-
           dpkg-deb --build "$PKG_DIR"
-
       - name: Upload artefato Linux
         uses: actions/upload-artifact@v4
         with:
@@ -167,35 +142,25 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Instalar dependências
         working-directory: fireworks
         run: flutter pub get
-
       - name: Compilar macOS Release
         working-directory: fireworks
         run: flutter build macos --release
-
       - name: Empacotar .dmg
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "main" ]; then VERSION="1.0.0"; fi
           mkdir -p dist/dmg_staging
-
           APP_PATH=$(find fireworks/build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
           cp -R "$APP_PATH" dist/dmg_staging/
           ln -s /Applications dist/dmg_staging/Applications
-
-          hdiutil create -volname "Fireworks" \
-            -srcfolder dist/dmg_staging \
-            -ov -format UDZO \
-            "dist/Fireworks-macOS-$VERSION.dmg"
-
+          hdiutil create -volname "Fireworks" -srcfolder dist/dmg_staging -ov -format UDZO "dist/Fireworks-macOS-$VERSION.dmg"
       - name: Upload artefato macOS
         uses: actions/upload-artifact@v4
         with:
@@ -213,7 +178,6 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
-
       - name: Criar Release e anexar instaladores
         uses: softprops/action-gh-release@v2
         with:

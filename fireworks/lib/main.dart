@@ -469,11 +469,13 @@ class _SorteioPageState extends State<SorteioPage>
                               children: [
                                 Icon(Icons.group, color: _kYellow, size: 20),
                                 SizedBox(width: 8),
-                                Text(
-                                  'Participantes (1 por linha)',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: _kWhite,
+                                Expanded(
+                                  child: Text(
+                                    'Participantes (1 por linha)',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: _kWhite,
+                                    ),
                                   ),
                                 ),
                               ],
