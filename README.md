@@ -1,6 +1,6 @@
 # Fireworks
 
-Fireworks e um sorteador visual feito em Flutter. Ele permite carregar uma lista de nomes, sortear vencedores aleatoriamente, acompanhar o historico e comemorar cada resultado com uma animacao de fogos.
+Fireworks e um sorteador visual feito em Flutter. Ele permite carregar uma lista de nomes, sortear vencedores aleatoriamente, acompanhar o historico e comemorar cada resultado com uma animação de fogos.
 
 ## Recursos
 
