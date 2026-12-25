@@ -92,7 +92,7 @@ jobs:
       - name: Instalar dependências nativas do Flutter Linux
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev desktop-file-utils dpkg-dev fakeroot
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev desktop-file-utils dpkg-dev fakeroot xvfb x11-utils xauth
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -112,7 +112,9 @@ jobs:
           mkdir -p ../dist
           find dist -type f -name "*.deb" -exec cp -f {} ../dist/ \;
           ls -la ../dist/*.deb
-          dpkg-deb --info ../dist/*.deb
+          DEB_PATH=$(find ../dist -maxdepth 1 -type f -name "*.deb" -print -quit)
+          dpkg-deb --info "$DEB_PATH"
+          python3 test/linux_deb_smoke_test.py "$DEB_PATH"
       - name: Upload artefato Linux
         uses: actions/upload-artifact@v4
         with:
