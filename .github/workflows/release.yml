@@ -108,7 +108,7 @@ jobs:
           export PATH="$HOME/.pub-cache/bin:/root/.pub-cache/bin:$PATH"
           VERSION="${GITHUB_REF_NAME#v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "main" ]; then VERSION="1.0.0"; fi
-          flutter_distributor release --name=release --jobs=linux-deb --skip-clean=false
+          flutter_distributor release --name=release --jobs=linux-deb --no-skip-clean
           mkdir -p ../dist
           find dist -type f -name "*.deb" -exec cp -f {} ../dist/ \;
           ls -la ../dist/*.deb
