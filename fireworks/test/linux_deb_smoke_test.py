@@ -89,7 +89,7 @@ def verify_package(deb_path: Path) -> None:
         if platform.machine() == "x86_64":
             notes = run(["readelf", "-n", str(app)])
             assert "x86-64-baseline" in notes, notes
-            assert not re.search(r"x86-64-v[234]", notes), notes
+            assert not re.search(r"x86-64-v[3-9]", notes), notes
 
         launch_output = run(
             [
