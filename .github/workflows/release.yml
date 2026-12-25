@@ -104,9 +104,8 @@ jobs:
         run: dart pub global activate flutter_distributor
       - name: Compilar e empacotar .deb com flutter_distributor
         working-directory: fireworks
-        env:
-          PATH: ${{ runner.tool_cache }}:${{ env.PATH }}:/root/.pub-cache/bin:$HOME/.pub-cache/bin
         run: |
+          export PATH="$HOME/.pub-cache/bin:/root/.pub-cache/bin:$PATH"
           VERSION="${GITHUB_REF_NAME#v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "main" ]; then VERSION="1.0.0"; fi
           flutter_distributor release --name=release --jobs=linux-deb --skip-clean=false
