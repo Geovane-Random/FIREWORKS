@@ -86,7 +86,7 @@ jobs:
   build-linux:
     name: Linux (.deb)
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - name: Instalar dependências nativas do Flutter Linux
